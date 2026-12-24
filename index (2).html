@@ -370,8 +370,7 @@
         const oracionPersonal = document.getElementById('oracionPersonal').value.trim();
         const notasBase = document.getElementById('notas').value.trim();
         const notasFinal = oracionPersonal
-          ? (notasBase ? `Oración personal: ${oracionPersonal}
-${notasBase}` : `Oración personal: ${oracionPersonal}`)
+          ? (notasBase ? `Oración personal: ${oracionPersonal}\n${notasBase}` : `Oración personal: ${oracionPersonal}`)
           : notasBase;
 
         const payload = {
