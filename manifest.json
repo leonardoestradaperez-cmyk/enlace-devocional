@@ -1,7 +1,7 @@
 {
-  "name": "Enlace Devocional",
-  "short_name": "Devocional",
-  "description": "Registro de oración, devocional, foto y exportación a Excel.",
+  "name": "Control Soplo de Vida",
+  "short_name": "Soplo de Vida",
+  "description": "Registro de oración, ministerio, devocional y foto.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#0f172a",
