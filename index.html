@@ -1,11 +1,14 @@
+index.html
+100%
 <!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Enlace Devocional</title>
+  <title>Control Soplo de Vida</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f172a" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
@@ -15,9 +18,9 @@
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
-      --accent-2: #22c55e;
+      --ok: #22c55e;
       --danger: #ef4444;
-      --border: rgba(148, 163, 184, 0.2);
+      --border: rgba(148, 163, 184, 0.22);
     }
     * { box-sizing: border-box; }
     body {
@@ -27,348 +30,405 @@
       color: var(--text);
       padding: 16px;
     }
-    .app { max-width: 760px; margin: 0 auto; }
-    .header {
-      display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
-      margin-bottom: 16px;
+    .app { max-width: 780px; margin: 0 auto; }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
     }
     h1 { margin: 0; font-size: 1.4rem; }
-    .badge {
-      background: rgba(56, 189, 248, 0.15); color: var(--accent);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      padding: 4px 10px; border-radius: 999px; font-size: 0.85rem;
-    }
     .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 16px; margin-bottom: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
     }
-    label { display: block; font-size: 0.9rem; color: var(--muted); margin-bottom: 6px; }
+    label {
+      display: block;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
     input, textarea, select {
-      width: 100%; padding: 10px 12px; border-radius: 10px;
-      border: 1px solid var(--border); background: var(--card-2); color: var(--text);
-      font-size: 1rem; margin-bottom: 12px;
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 1rem;
+      margin-bottom: 12px;
     }
     textarea { min-height: 82px; resize: vertical; }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    @media (max-width: 600px) { .row { grid-template-columns: 1fr; } }
+    @media (max-width: 620px) { .row { grid-template-columns: 1fr; } }
     .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      padding: 10px 14px; border-radius: 10px; border: none; cursor: pointer;
-      font-weight: 600; font-size: 0.95rem;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: none;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
     }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-primary { background: var(--accent); color: #062033; }
-    .btn-success { background: var(--accent-2); color: #052e16; }
+    .btn-ok { background: var(--ok); color: #052e16; }
     .btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
-    .btn-danger { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-    .prayer-item {
-      display: flex; gap: 8px; margin-bottom: 8px;
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
     }
+    .prayer-item { display: flex; gap: 8px; margin-bottom: 8px; }
     .prayer-item input { margin-bottom: 0; }
-    .preview-img {
-      max-width: 100%; max-height: 220px; border-radius: 10px;
-      display: block; margin-top: 8px; border: 1px solid var(--border);
-    }
-    .entry {
-      background: var(--card-2); border: 1px solid var(--border);
-      border-radius: 12px; padding: 12px; margin-bottom: 10px;
-    }
-    .entry-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
     .small { font-size: 0.85rem; color: var(--muted); }
-    .timer-box { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
-    .timer-display { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 1.1rem; }
+    .entry {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .preview {
+      max-width: 100%;
+      max-height: 220px;
+      border-radius: 10px;
+      margin-top: 8px;
+      margin-bottom: 12px;
+      display: none;
+      border: 1px solid var(--border);
+    }
+    .msg {
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-top: 12px;
+      font-size: 0.92rem;
+    }
   </style>
 </head>
 <body>
   <div class="app">
-    <div class="header">
+    <div class="top">
       <div>
-        <h1>Enlace Devocional</h1>
-        <div class="small">Registro de oración, devocional, foto y exportación a Excel</div>
+        <h1>Control Soplo de Vida</h1>
+        <div class="small">Registro de oración, ministerio y devocional</div>
       </div>
-      <div class="badge" id="groupBadge">Grupo: general</div>
+      <button class="btn btn-ghost" type="button" onclick="toggleAdminBox()">Admin</button>
     </div>
 
-    <div class="card">
-      <div class="row">
-        <div>
-          <label for="groupInput">Código / nombre del grupo (link compartible)</label>
-          <input id="groupInput" placeholder="ej. celula-enero" />
-        </div>
-        <div style="display:flex; align-items:flex-end; gap:8px; margin-bottom:12px;">
-          <button class="btn btn-ghost" type="button" onclick="copyShareLink()">Copiar link</button>
-        </div>
-      </div>
-
-      <form id="entryForm">
+    <div class="card" id="publicCard">
+      <form id="devForm">
         <div class="row">
           <div>
-            <label for="personName">Tu nombre *</label>
-            <input id="personName" required placeholder="Ej. Leonardo Estrada" />
+            <label for="nombre">Tu nombre *</label>
+            <input id="nombre" required placeholder="Ej. Ana López" />
           </div>
           <div>
-            <label for="prayerMinutes">Tiempo de oración (minutos) *</label>
-            <input id="prayerMinutes" type="number" min="0" value="15" required />
+            <label for="ministerio">Ministerio al que perteneces *</label>
+            <input id="ministerio" required placeholder="Ej. Alabanza, Jóvenes, Intercesión" />
           </div>
         </div>
 
-        <div class="timer-box">
-          <button class="btn btn-ghost" type="button" id="timerBtn" onclick="toggleTimer()">Iniciar cronómetro</button>
-          <span class="timer-display" id="timerDisplay">00:00</span>
-          <button class="btn btn-ghost" type="button" onclick="applyTimerMinutes()">Pasar a minutos</button>
-        </div>
-
-        <label>Personas por las que oraste</label>
-        <div id="prayerList"></div>
-        <button class="btn btn-ghost" type="button" onclick="addPrayerField()" style="margin-bottom:12px;">+ Agregar persona</button>
-
         <div class="row">
           <div>
-            <label for="didDevotional">¿Hiciste devocional?</label>
-            <select id="didDevotional">
+            <label for="minutos">Tiempo de oración (minutos) *</label>
+            <input id="minutos" type="number" min="0" value="15" required />
+          </div>
+          <div>
+            <label for="devocional">¿Hiciste devocional?</label>
+            <select id="devocional">
               <option value="Sí">Sí</option>
               <option value="Parcial">Parcial</option>
               <option value="No">No</option>
             </select>
           </div>
-          <div>
-            <label for="passage">Pasaje o tema</label>
-            <input id="passage" placeholder="Ej. Salmos 23 / Juan 15" />
-          </div>
         </div>
 
-        <label for="notes">Notas o reflexión</label>
-        <textarea id="notes" placeholder="Comparte una breve reflexión o petición..."></textarea>
+        <label>Personas por las que oraste</label>
+        <div id="prayerList"></div>
+        <button class="btn btn-ghost" type="button" onclick="addPrayer()" style="margin-bottom:12px;">+ Agregar persona</button>
 
-        <label for="photoInput">Foto (opcional, se comprime automáticamente)</label>
-        <input id="photoInput" type="file" accept="image/*" capture="environment" onchange="handlePhoto(event)" />
-        <img id="photoPreview" class="preview-img" style="display:none;" alt="Vista previa de foto" />
+        <label for="pasaje">Pasaje o tema</label>
+        <input id="pasaje" placeholder="Ej. Salmos 23" />
 
-        <div class="actions" style="margin-top:12px;">
-          <button class="btn btn-primary" type="submit">Guardar registro</button>
-          <button class="btn btn-ghost" type="reset" onclick="resetFormExtras()">Limpiar</button>
-        </div>
+        <label for="notas">Notas o reflexión</label>
+        <textarea id="notas" placeholder="Breve reflexión..."></textarea>
+
+        <label for="foto">Foto (opcional, se comprime automáticamente)</label>
+        <input id="foto" type="file" accept="image/*" capture="environment" onchange="previewPhoto(event)" />
+        <img id="fotoPreview" class="preview" alt="Vista previa" />
+
+        <button class="btn btn-primary" type="submit" id="submitBtn">Enviar registro</button>
+        <div id="statusMsg"></div>
       </form>
     </div>
 
-    <div class="card">
-      <div class="header" style="margin-bottom:10px;">
-        <div>
-          <strong>Registros guardados (<span id="countLabel">0</span>)</strong>
-          <div class="small">Guardados en este dispositivo para el grupo activo</div>
-        </div>
-        <div class="actions">
-          <button class="btn btn-success" type="button" onclick="exportExcel()">Exportar Excel (.xlsx)</button>
-          <button class="btn btn-danger" type="button" onclick="clearGroupEntries()">Borrar grupo</button>
+    <div class="card" id="adminBox" style="display:none;">
+      <div id="loginView">
+        <h3 style="margin-top:0;">Acceso de administrador</h3>
+        <input id="adminEmail" type="email" placeholder="Correo de admin" />
+        <input id="adminPass" type="password" placeholder="Contraseña" />
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-primary" type="button" onclick="loginAdmin()">Entrar</button>
+          <button class="btn btn-ghost" type="button" onclick="toggleAdminBox()">Cerrar</button>
         </div>
       </div>
-      <div id="entriesList"></div>
+
+      <div id="panelView" style="display:none;">
+        <div class="top">
+          <div>
+            <strong>Registros del grupo (<span id="totalRows">0</span>)</strong>
+            <div class="small" id="adminUserLabel"></div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-ok" type="button" onclick="exportXlsx()">Exportar Excel (.xlsx)</button>
+            <button class="btn btn-ghost" type="button" onclick="loadAdminRows()">Actualizar</button>
+            <button class="btn btn-ghost" type="button" onclick="logoutAdmin()">Salir</button>
+          </div>
+        </div>
+        <input id="filterMinisterio" placeholder="Filtrar por ministerio..." oninput="renderAdminList()" />
+        <div id="adminList"></div>
+      </div>
     </div>
   </div>
 
   <script>
-    const params = new URLSearchParams(window.location.search);
-    let currentGroup = (params.get('grupo') || 'general').trim() || 'general';
-    let photoDataUrl = '';
-    let timerSeconds = 0;
-    let timerInterval = null;
+    const SUPABASE_URL = 'https://jbgmdbdwkqkfpysoqxqm.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_6y4z90fzCqsYzQtk9XBQJA_bPGaLv0z';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    const STORAGE_KEY = 'enlace_devocional_entries_v1';
-
-    function loadAllEntries() {
-      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
-      catch { return []; }
-    }
-    function saveAllEntries(list) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-    }
-    function getGroupEntries() {
-      return loadAllEntries().filter(e => e.grupo === currentGroup);
-    }
-
-    function setGroup(name) {
-      currentGroup = (name || 'general').trim() || 'general';
-      document.getElementById('groupInput').value = currentGroup;
-      document.getElementById('groupBadge').textContent = 'Grupo: ' + currentGroup;
-      const url = new URL(window.location.href);
-      url.searchParams.set('grupo', currentGroup);
-      window.history.replaceState({}, '', url.toString());
-      renderEntries();
-    }
-
-    function copyShareLink() {
-      const url = new URL(window.location.href);
-      url.searchParams.set('grupo', currentGroup);
-      navigator.clipboard?.writeText(url.toString());
-      alert('Link copiado: ' + url.toString());
-    }
-
-    function addPrayerField(value = '') {
-      const container = document.getElementById('prayerList');
-      const div = document.createElement('div');
-      div.className = 'prayer-item';
-      div.innerHTML = `<input placeholder="Nombre de la persona" value="${value.replace(/"/g, '&quot;')}" />
-        <button class="btn btn-ghost" type="button" onclick="this.parentElement.remove()">✕</button>`;
-      container.appendChild(div);
-    }
-
-    function toggleTimer() {
-      const btn = document.getElementById('timerBtn');
-      if (timerInterval) {
-        clearInterval(timerInterval);
-        timerInterval = null;
-        btn.textContent = 'Reanudar cronómetro';
-      } else {
-        timerInterval = setInterval(() => {
-          timerSeconds++;
-          const m = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
-          const s = String(timerSeconds % 60).padStart(2, '0');
-          document.getElementById('timerDisplay').textContent = `${m}:${s}`;
-        }, 1000);
-        btn.textContent = 'Pausar';
-      }
-    }
-
-    function applyTimerMinutes() {
-      const mins = Math.max(1, Math.round(timerSeconds / 60));
-      document.getElementById('prayerMinutes').value = mins;
-    }
-
-    function handlePhoto(e) {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const maxW = 800;
-          const scale = Math.min(1, maxW / img.width);
-          canvas.width = img.width * scale;
-          canvas.height = img.height * scale;
-          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-          photoDataUrl = canvas.toDataURL('image/jpeg', 0.72);
-          const preview = document.getElementById('photoPreview');
-          preview.src = photoDataUrl;
-          preview.style.display = 'block';
-        };
-        img.src = reader.result;
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function resetFormExtras() {
-      photoDataUrl = '';
-      document.getElementById('photoPreview').style.display = 'none';
-      document.getElementById('prayerList').innerHTML = '';
-      addPrayerField();
-      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
-      timerSeconds = 0;
-      document.getElementById('timerDisplay').textContent = '00:00';
-      document.getElementById('timerBtn').textContent = 'Iniciar cronómetro';
-    }
-
-    document.getElementById('groupInput').addEventListener('change', (e) => setGroup(e.target.value));
-
-    document.getElementById('entryForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const prayers = Array.from(document.querySelectorAll('#prayerList input'))
-        .map(i => i.value.trim()).filter(Boolean);
-
-      const entry = {
-        id: Date.now(),
-        fecha: new Date().toLocaleString('es-MX'),
-        grupo: currentGroup,
-        nombre: document.getElementById('personName').value.trim(),
-        minutos_oracion: Number(document.getElementById('prayerMinutes').value || 0),
-        personas_oracion: prayers.join(', '),
-        devocional: document.getElementById('didDevotional').value,
-        pasaje: document.getElementById('passage').value.trim(),
-        notas: document.getElementById('notes').value.trim(),
-        tiene_foto: photoDataUrl ? 'Sí' : 'No',
-        foto: photoDataUrl
-      };
-
-      const all = loadAllEntries();
-      all.unshift(entry);
-      saveAllEntries(all);
-      e.target.reset();
-      resetFormExtras();
-      renderEntries();
-    });
-
-    function deleteEntry(id) {
-      const all = loadAllEntries().filter(e => e.id !== id);
-      saveAllEntries(all);
-      renderEntries();
-    }
-
-    function clearGroupEntries() {
-      if (!confirm('¿Borrar todos los registros de este grupo en este dispositivo?')) return;
-      const all = loadAllEntries().filter(e => e.grupo !== currentGroup);
-      saveAllEntries(all);
-      renderEntries();
-    }
-
-    function renderEntries() {
-      const list = getGroupEntries();
-      document.getElementById('countLabel').textContent = list.length;
-      const container = document.getElementById('entriesList');
-      if (!list.length) {
-        container.innerHTML = '<div class="small">Aún no hay registros en este grupo.</div>';
-        return;
-      }
-      container.innerHTML = list.map(item => `
-        <div class="entry">
-          <div class="entry-top">
-            <strong>${escapeHtml(item.nombre)}</strong>
-            <span class="small">${escapeHtml(item.fecha)}</span>
-          </div>
-          <div class="small" style="margin-top:4px;">
-            Oración: <strong>${item.minutos_oracion} min</strong> · Devocional: <strong>${escapeHtml(item.devocional)}</strong>
-            ${item.pasaje ? ' · ' + escapeHtml(item.pasaje) : ''}
-          </div>
-          ${item.personas_oracion ? `<div class="small" style="margin-top:4px;">Personas: ${escapeHtml(item.personas_oracion)}</div>` : ''}
-          ${item.notas ? `<div style="margin-top:6px;">${escapeHtml(item.notas)}</div>` : ''}
-          ${item.foto ? `<img src="${item.foto}" class="preview-img" alt="Foto de registro" />` : ''}
-          <div style="margin-top:8px;">
-            <button class="btn btn-danger" type="button" onclick="deleteEntry(${item.id})">Eliminar</button>
-          </div>
-        </div>
-      `).join('');
-    }
+    let adminRows = [];
+    let selectedFile = null;
 
     function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+      return String(str || '').replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
     }
 
-    function exportExcel() {
-      const list = getGroupEntries();
-      if (!list.length) { alert('No hay registros para exportar.'); return; }
-      const rows = list.map(({ foto, id, ...rest }) => rest);
-      if (window.XLSX) {
-        const ws = XLSX.utils.json_to_sheet(rows);
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, 'Registros');
-        XLSX.writeFile(wb, `enlace-devocional-${currentGroup}.xlsx`);
-      } else {
-        const headers = Object.keys(rows[0]);
-        const csv = [headers.join(','), ...rows.map(r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g,'""')}"`).join(','))].join('
-');
-        const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `enlace-devocional-${currentGroup}.csv`;
-        a.click();
+    function addPrayer(val = '') {
+      const div = document.createElement('div');
+      div.className = 'prayer-item';
+      const input = document.createElement('input');
+      input.placeholder = 'Nombre de la persona';
+      input.value = val;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-ghost';
+      btn.textContent = '✕';
+      btn.onclick = () => div.remove();
+      div.appendChild(input);
+      div.appendChild(btn);
+      document.getElementById('prayerList').appendChild(div);
+    }
+
+    function previewPhoto(e) {
+      selectedFile = e.target.files?.[0] || null;
+      const img = document.getElementById('fotoPreview');
+      if (!selectedFile) {
+        img.removeAttribute('src');
+        img.style.display = 'none';
+        return;
       }
+      img.src = URL.createObjectURL(selectedFile);
+      img.style.display = 'block';
+    }
+
+    function toggleAdminBox() {
+      const box = document.getElementById('adminBox');
+      box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    }
+
+    async function compressImage(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const maxW = 900;
+            const scale = Math.min(1, maxW / img.width);
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob((blob) => resolve(blob || file), 'image/jpeg', 0.72);
+          };
+          img.onerror = () => resolve(file);
+          img.src = reader.result;
+        };
+        reader.onerror = () => resolve(file);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function uploadFotoIfNeeded(file) {
+      if (!file) return null;
+      const blob = await compressImage(file);
+      const path = `${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`;
+      const { error } = await sb.storage.from('fotos-soplo').upload(path, blob, {
+        contentType: 'image/jpeg',
+        upsert: false
+      });
+      if (error) throw error;
+      const { data } = sb.storage.from('fotos-soplo').getPublicUrl(path);
+      return data?.publicUrl || null;
+    }
+
+    document.getElementById('devForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('submitBtn');
+      const msg = document.getElementById('statusMsg');
+      btn.disabled = true;
+      msg.innerHTML = '';
+
+      try {
+        const fotoUrl = await uploadFotoIfNeeded(selectedFile);
+        const personas = Array.from(document.querySelectorAll('#prayerList input'))
+          .map((i) => i.value.trim())
+          .filter(Boolean)
+          .join(', ');
+
+        const payload = {
+          nombre: document.getElementById('nombre').value.trim(),
+          ministerio: document.getElementById('ministerio').value.trim(),
+          minutos_oracion: Math.max(0, Number(document.getElementById('minutos').value || 0)),
+          personas_oracion: personas,
+          devocional: document.getElementById('devocional').value,
+          pasaje: document.getElementById('pasaje').value.trim(),
+          notas: document.getElementById('notas').value.trim(),
+          foto_url: fotoUrl
+        };
+
+        const { error } = await sb.from('registros_soplo').insert(payload);
+        if (error) throw error;
+
+        e.target.reset();
+        selectedFile = null;
+        const preview = document.getElementById('fotoPreview');
+        preview.removeAttribute('src');
+        preview.style.display = 'none';
+        document.getElementById('prayerList').innerHTML = '';
+        addPrayer();
+        msg.innerHTML = '<div class="msg" style="background:rgba(34,197,94,.15);color:#86efac;">Registro enviado correctamente.</div>';
+      } catch (err) {
+        msg.innerHTML = `<div class="msg" style="background:rgba(239,68,68,.15);color:#fca5a5;">Error al enviar: ${escapeHtml(err.message || err)}</div>`;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    async function loginAdmin() {
+      const email = document.getElementById('adminEmail').value.trim();
+      const password = document.getElementById('adminPass').value;
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        alert('Acceso denegado: ' + error.message);
+        return;
+      }
+      await checkSession();
+    }
+
+    async function logoutAdmin() {
+      await sb.auth.signOut();
+      adminRows = [];
+      await checkSession();
+    }
+
+    async function checkSession() {
+      const { data: { session } } = await sb.auth.getSession();
+      const logged = Boolean(session?.user);
+      document.getElementById('loginView').style.display = logged ? 'none' : 'block';
+      document.getElementById('panelView').style.display = logged ? 'block' : 'none';
+      if (logged) {
+        document.getElementById('adminUserLabel').textContent = 'Admin: ' + session.user.email;
+        await loadAdminRows();
+      }
+    }
+
+    async function loadAdminRows() {
+      const { data, error } = await sb
+        .from('registros_soplo')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (error) {
+        alert('No se pudieron cargar registros: ' + error.message);
+        return;
+      }
+      adminRows = data || [];
+      renderAdminList();
+    }
+
+    async function deleteRow(id) {
+      if (!confirm('¿Eliminar este registro?')) return;
+      const { error } = await sb.from('registros_soplo').delete().eq('id', id);
+      if (error) {
+        alert('No se pudo eliminar: ' + error.message);
+        return;
+      }
+      adminRows = adminRows.filter((r) => r.id !== id);
+      renderAdminList();
+    }
+
+    function getFilteredRows() {
+      const q = (document.getElementById('filterMinisterio').value || '').toLowerCase().trim();
+      return q
+        ? adminRows.filter((r) => (r.ministerio || '').toLowerCase().includes(q))
+        : adminRows;
+    }
+
+    function renderAdminList() {
+      const filtered = getFilteredRows();
+      document.getElementById('totalRows').textContent = filtered.length;
+      document.getElementById('adminList').innerHTML = filtered.map((r) => `
+        <div class="entry">
+          <div class="top" style="margin-bottom:4px;">
+            <div>
+              <strong>${escapeHtml(r.nombre)}</strong>
+              <span class="small">· ${escapeHtml(r.ministerio)} · ${escapeHtml(new Date(r.created_at).toLocaleString('es-MX'))}</span>
+            </div>
+            <button class="btn btn-danger" type="button" onclick="deleteRow('${escapeHtml(r.id)}')">Eliminar</button>
+          </div>
+          <div class="small">Oración: ${Number(r.minutos_oracion || 0)} min · Devocional: ${escapeHtml(r.devocional)} ${r.pasaje ? '· ' + escapeHtml(r.pasaje) : ''}</div>
+          ${r.personas_oracion ? `<div class="small">Personas: ${escapeHtml(r.personas_oracion)}</div>` : ''}
+          ${r.notas ? `<div style="margin-top:4px;">${escapeHtml(r.notas)}</div>` : ''}
+          ${r.foto_url ? `<div style="margin-top:6px;"><a href="${escapeHtml(r.foto_url)}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8;">Ver foto</a></div>` : ''}
+        </div>
+      `).join('') || '<div class="small">Sin registros.</div>';
+    }
+
+    function exportXlsx() {
+      const rows = getFilteredRows().map((r) => ({
+        fecha: new Date(r.created_at).toLocaleString('es-MX'),
+        nombre: r.nombre,
+        ministerio: r.ministerio,
+        minutos_oracion: Number(r.minutos_oracion || 0),
+        devocional: r.devocional,
+        pasaje: r.pasaje,
+        personas_oracion: r.personas_oracion,
+        notas: r.notas,
+        foto_url: r.foto_url || ''
+      }));
+      if (!rows.length) {
+        alert('No hay registros para exportar.');
+        return;
+      }
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Soplo de Vida');
+      XLSX.writeFile(wb, 'control-soplo-de-vida.xlsx');
     }
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
-    setGroup(currentGroup);
-    addPrayerField();
+    addPrayer();
+    checkSession();
   </script>
 </body>
 </html>
+Displaying index.html.
